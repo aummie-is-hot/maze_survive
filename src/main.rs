@@ -162,3 +162,8 @@ let mut cam = Camera2D {
 // escape the mogger hullo and your a kid and you must ascend to survive and escape being able to find a hammer and peptides and surgines
 // make it so when the mogger hits a wall it has code to navigate walls. Make the mogger also move at 50 speed but when it sees you it goes fast and when it gets out of range of 
 //you it slows back down and goes into seeking mode
+
+
+// chatgpt propmt to make the background image
+// make me a scifi horror maze background one image as the floor textures and the
+// decoration and stuff and the other image the walls for the maze with rooms and corridors and such and make the walls and background image line up together properly
