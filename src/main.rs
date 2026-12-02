@@ -6,18 +6,21 @@ Program Details: <Program Description Here>
 
 mod ui;
 mod utils;
+
+
 use macroquad::input::KeyCode;
 use crate::utils::collision::check_collision;
  use crate::ui::image_button::ImageButton;
 use macroquad::prelude::*;
 use crate::ui::label::Label;
-use crate::ui::still_image::StillImage;
+use crate::ui::still_image::{self, StillImage};
 use crate::ui::text_button::TextButton;
  use crate::utils::preload_image::TextureManager;
+ use crate::ui::messagebox::MessageBox;
 /// Set up window settings before the app runs
 fn window_conf() -> Conf {
     Conf {
-        window_title: "maze_survive".to_string(),
+        window_title: "escape the mogger".to_string(),
         window_width: 1024,
         window_height: 768,
         fullscreen: false,
@@ -27,18 +30,23 @@ fn window_conf() -> Conf {
         ..Default::default()
     }
 }
-
+fn chase(still_image: &mut StillImage, target: &StillImage, speed: f32) {
+    still_image.set_x(still_image.get_x() + (target.get_x() - still_image.get_x()).signum() * speed * get_frame_time());
+     still_image.set_y(still_image.get_y() + (target.get_y() - still_image.get_y()).signum() * speed * get_frame_time());
+}
 #[macroquad::main(window_conf)]
+
 async fn main() {
+let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ");
 
     
      let tm = TextureManager::new();
-      tm.preload_with_loading_screen(&["assets/chico.png","assets/maze.png"], None, None).await;
+      tm.preload_with_loading_screen(&["assets/chico.png","assets/maze.png","assets/mogger.png"], None, None).await;
     
       let mut  img_player = StillImage::from_preload(
         tm.get_preload("assets/chico.png").unwrap(),
-        25.0,
-        25.0,
+        50.0,
+        50.0,
         0.0,
         0.0,
         true,
@@ -53,13 +61,32 @@ async fn main() {
         true,
         1.0,
     );
-     
+     let mut img_mogger = StillImage::from_preload(
+        tm.get_preload("assets/mogger.png").unwrap(),
+        50.0,
+        50.0,
+        250.0,
+        250.0,
+        true,
+        1.0,
+    );
+    
     
     // Speed of movement in pixels per second
 const MOVE_SPEED: f32 = 200.0;
 
 loop {
     clear_background(WHITE);
+    let in_range_x = (img_player.get_x()-img_mogger.get_x()).abs();
+  let in_range_y = (img_player.get_y()-img_mogger.get_y()).abs();
+
+  let away = (in_range_x*in_range_x+in_range_y*in_range_y).sqrt();
+
+
+  let in_range = in_range_x+in_range_y;
+    if away<=100.0{
+chase(&mut img_mogger, &img_player, 100.0);
+    }
 
     // Direction to move in
     let mut move_dir = vec2(0.0, 0.0);
@@ -96,7 +123,13 @@ loop {
             img_player.set_x(old_pos.x); // Undo if collision happens
         }
     }
-
+if check_collision(&img_player, &img_mogger, 1) {
+        info_box.show(); 
+        img_mogger.set_x(250.0);
+        img_mogger.set_y(250.0);
+        img_player.set_x(50.0);
+        img_player.set_y(50.0);
+    }
     // Move Y next
     if movement.y != 0.0 {
         img_player.set_y(img_player.get_y() + movement.y);
@@ -106,7 +139,12 @@ loop {
     }
     img_background.draw();
     img_player.draw();
+    img_mogger.draw();
+    info_box.draw();
     next_frame().await;
 }
 
 }
+// escape the mogger hullo and your a kid and you must ascend to survive and escape being able to find a hammer and peptides and surgines
+// make it so when the mogger hits a wall it has code to navigate walls. Make the mogger also move at 50 speed but when it sees you it goes fast and when it gets out of range of 
+//you it slows back down and goes into seeking mode
