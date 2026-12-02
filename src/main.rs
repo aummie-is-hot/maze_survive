@@ -54,8 +54,8 @@ let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ")
     );
       let img_background = StillImage::from_preload(
         tm.get_preload("assets/maze.png").unwrap(),
-        1024.0,
-        768.0,
+        3000.0,
+        3000.0,
         0.0,
         0.0,
         true,
@@ -77,14 +77,15 @@ const MOVE_SPEED: f32 = 200.0;
 
 loop {
     clear_background(WHITE);
+  
     let in_range_x = (img_player.get_x()-img_mogger.get_x()).abs();
   let in_range_y = (img_player.get_y()-img_mogger.get_y()).abs();
 
   let away = (in_range_x*in_range_x+in_range_y*in_range_y).sqrt();
 
 
-  let in_range = in_range_x+in_range_y;
-    if away<=100.0{
+ 
+    if away<=500.0{
 chase(&mut img_mogger, &img_player, 100.0);
     }
 
@@ -137,10 +138,23 @@ if check_collision(&img_player, &img_mogger, 1) {
             img_player.set_y(old_pos.y); // Undo if collision happens
         }
     }
-    img_background.draw();
-    img_player.draw();
-    img_mogger.draw();
-    info_box.draw();
+     
+
+        // Center camera on player (using 50.0 since player width/height is 50.0)
+        let player_center = img_player.pos() + vec2(25.0, 25.0);
+        // Replace Camera2D::from_display_rect(...) with this:
+let mut cam = Camera2D {
+    target: player_center,
+    zoom: vec2(2.0 / screen_width(), 2.0 / screen_height()),
+    ..Default::default()
+};
+        cam.target = player_center;
+ set_camera(&cam);
+        img_background.draw();
+        img_player.draw();
+        img_mogger.draw();
+   set_default_camera();
+        info_box.draw();
     next_frame().await;
 }
 
