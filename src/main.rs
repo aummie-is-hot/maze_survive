@@ -30,20 +30,42 @@ fn window_conf() -> Conf {
         ..Default::default()
     }
 }
-fn chase(still_image: &mut StillImage, target: &StillImage, walls: &StillImage, speed: f32) {
+fn chase(
+    still_image: &mut StillImage,
+    target: &StillImage,
+    walls: &StillImage,
+    speed: &mut f32,
+    burst_timer: &mut f32,
+    spotted: &mut bool,
+) {
     let old_x = still_image.get_x();
     let old_y = still_image.get_y();
+    let in_range_x = (still_image.get_x() - target.get_x()).abs();
+    let in_range_y = (still_image.get_y() - target.get_y()).abs();
 
-    // Move X, undo if it hits a wall
-    still_image.set_x(old_x + (target.get_x() - old_x).signum() * speed * get_frame_time());
-    if check_collision(still_image, walls, 1) {
-        still_image.set_x(old_x);
-    }
+    let away = (in_range_x * in_range_x + in_range_y * in_range_y).sqrt();
 
-    // Move Y, undo if it hits a wall
-    still_image.set_y(old_y + (target.get_y() - old_y).signum() * speed * get_frame_time());
-    if check_collision(still_image, walls, 1) {
-        still_image.set_y(old_y);
+    if away <= 500.0 {
+        // First frame he sees you: trigger the 3-second speed burst
+        if !*spotted {
+            *spotted = true;
+            *burst_timer = 3.0;
+        }
+
+        if *burst_timer > 0.0 {
+            *burst_timer -= get_frame_time();
+            *speed = 350.0; // Fast speed for the first 3 seconds
+        } else {
+            *speed = 200.0; // Normal chase speed after 3 seconds
+        }
+
+        still_image.set_x(old_x + (target.get_x() - old_x).signum() * *speed * get_frame_time());
+        still_image.set_y(old_y + (target.get_y() - old_y).signum() * *speed * get_frame_time());
+    } else {
+        // Reset when out of range so he bursts again next time he sees you
+        *spotted = false;
+        *burst_timer = 0.0;
+        *speed = 200.0;
     }
 }
 #[macroquad::main(window_conf)]
@@ -94,22 +116,21 @@ let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ")
     
     
     // Speed of movement in pixels per second
-const MOVE_SPEED: f32 = 200.0;
-
+const MOVE_SPEED: f32 = 400.0;
+let mut burst_timer: f32 = 0.0;
+let mut mogger_speed: f32 = 200.0;
+let mut spotted: bool = false;
 loop {
     clear_background(WHITE);
   
-    let in_range_x = (img_player.get_x()-img_mogger.get_x()).abs();
-  let in_range_y = (img_player.get_y()-img_mogger.get_y()).abs();
-
-  let away = (in_range_x*in_range_x+in_range_y*in_range_y).sqrt();
-
-
- 
-    if away<=500.0{
-        
-chase(&mut img_mogger, &img_player, &img_background_walls, 100.0);
-    }
+chase(
+    &mut img_mogger,
+    &img_player,
+    &img_background_walls,
+    &mut mogger_speed,
+    &mut burst_timer,
+    &mut spotted,
+);
 
     // Direction to move in
     let mut move_dir = vec2(0.0, 0.0);
@@ -150,8 +171,8 @@ if check_collision(&img_player, &img_mogger, 1) {
         info_box.show(); 
         img_mogger.set_x(600.0);
         img_mogger.set_y(600.0);
-        img_player.set_x(200.0);
-        img_player.set_y(200.0);
+        img_player.set_x(300.0);
+        img_player.set_y(100.0);
     }
     // Move Y next
     if movement.y != 0.0 {
