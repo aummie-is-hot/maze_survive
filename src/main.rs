@@ -30,9 +30,21 @@ fn window_conf() -> Conf {
         ..Default::default()
     }
 }
-fn chase(still_image: &mut StillImage, target: &StillImage, speed: f32) {
-    still_image.set_x(still_image.get_x() + (target.get_x() - still_image.get_x()).signum() * speed * get_frame_time());
-     still_image.set_y(still_image.get_y() + (target.get_y() - still_image.get_y()).signum() * speed * get_frame_time());
+fn chase(still_image: &mut StillImage, target: &StillImage, walls: &StillImage, speed: f32) {
+    let old_x = still_image.get_x();
+    let old_y = still_image.get_y();
+
+    // Move X, undo if it hits a wall
+    still_image.set_x(old_x + (target.get_x() - old_x).signum() * speed * get_frame_time());
+    if check_collision(still_image, walls, 1) {
+        still_image.set_x(old_x);
+    }
+
+    // Move Y, undo if it hits a wall
+    still_image.set_y(old_y + (target.get_y() - old_y).signum() * speed * get_frame_time());
+    if check_collision(still_image, walls, 1) {
+        still_image.set_y(old_y);
+    }
 }
 #[macroquad::main(window_conf)]
 
@@ -41,21 +53,30 @@ let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ")
 
     
      let tm = TextureManager::new();
-      tm.preload_with_loading_screen(&["assets/chico.png","assets/maze.png","assets/mogger.png"], None, None).await;
+      tm.preload_with_loading_screen(&["assets/chico.png","assets/background_maze_walls.png","assets/mogger.png","assets/background_maze.png","assets/party_maze_full.png","assets/party_maze_walls_transparent.png",], None, None).await;
     
       let mut  img_player = StillImage::from_preload(
         tm.get_preload("assets/chico.png").unwrap(),
         50.0,
         50.0,
+        300.0,
+        100.0,
+        true,
+        1.0,
+    );
+      let img_background = StillImage::from_preload(
+        tm.get_preload("assets/party_maze_full.png").unwrap(),
+        4000.0,
+        4000.0,
         0.0,
         0.0,
         true,
         1.0,
     );
-      let img_background = StillImage::from_preload(
-        tm.get_preload("assets/maze.png").unwrap(),
-        3000.0,
-        3000.0,
+      let img_background_walls = StillImage::from_preload(
+        tm.get_preload("assets/party_maze_walls_transparent.png").unwrap(),
+        4000.0,
+        4000.0,
         0.0,
         0.0,
         true,
@@ -65,8 +86,8 @@ let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ")
         tm.get_preload("assets/mogger.png").unwrap(),
         50.0,
         50.0,
-        250.0,
-        250.0,
+        700.0,
+        600.0,
         true,
         1.0,
     );
@@ -86,7 +107,8 @@ loop {
 
  
     if away<=500.0{
-chase(&mut img_mogger, &img_player, 100.0);
+        
+chase(&mut img_mogger, &img_player, &img_background_walls, 100.0);
     }
 
     // Direction to move in
@@ -120,21 +142,21 @@ chase(&mut img_mogger, &img_player, 100.0);
     // Move X first
     if movement.x != 0.0 {
         img_player.set_x(img_player.get_x() + movement.x);
-        if check_collision(&img_player, &img_background, 1) {
+        if check_collision(&img_player, &img_background_walls, 1) {
             img_player.set_x(old_pos.x); // Undo if collision happens
         }
     }
 if check_collision(&img_player, &img_mogger, 1) {
         info_box.show(); 
-        img_mogger.set_x(250.0);
-        img_mogger.set_y(250.0);
-        img_player.set_x(50.0);
-        img_player.set_y(50.0);
+        img_mogger.set_x(600.0);
+        img_mogger.set_y(600.0);
+        img_player.set_x(200.0);
+        img_player.set_y(200.0);
     }
     // Move Y next
     if movement.y != 0.0 {
         img_player.set_y(img_player.get_y() + movement.y);
-        if check_collision(&img_player, &img_background, 1)  {
+        if check_collision(&img_player, &img_background_walls, 1)  {
             img_player.set_y(old_pos.y); // Undo if collision happens
         }
     }
@@ -151,6 +173,7 @@ let mut cam = Camera2D {
         cam.target = player_center;
  set_camera(&cam);
         img_background.draw();
+        img_background_walls.draw();
         img_player.draw();
         img_mogger.draw();
    set_default_camera();
