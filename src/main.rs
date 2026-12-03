@@ -53,7 +53,7 @@ let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ")
 
     
      let tm = TextureManager::new();
-      tm.preload_with_loading_screen(&["assets/chico.png","assets/background_maze_walls.png","assets/mogger.png","assets/background_maze.png","assets/party_maze_full.png","assets/party_maze_walls_transparent.png",], None, None).await;
+      tm.preload_with_loading_screen(&["assets/chico.png","assets/mogger.png","assets/party_maze_full.png","assets/party_maze_walls_transparent.png",], None, None).await;
     
       let mut  img_player = StillImage::from_preload(
         tm.get_preload("assets/chico.png").unwrap(),
