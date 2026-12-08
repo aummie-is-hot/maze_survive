@@ -12,6 +12,8 @@ use crate::ui::still_image::{self, StillImage};
 use crate::ui::text_button::TextButton;
  use crate::utils::preload_image::TextureManager;
  use crate::ui::messagebox::MessageBox;
+ use miniquad::date;
+ 
 fn chase(
     still_image: &mut StillImage,
     target: &StillImage,
@@ -19,32 +21,77 @@ fn chase(
     speed: &mut f32,
     burst_timer: &mut f32,
     spotted: &mut bool,
+    been_away: &mut f32,
+velocity_x: &mut f32,
+velocity_y: &mut f32,
+speed_up: &mut f32,
 ) {
+    rand::srand(date::now() as u64);
     let old_x = still_image.get_x();
     let old_y = still_image.get_y();
     let in_range_x = (still_image.get_x() - target.get_x()).abs();
     let in_range_y = (still_image.get_y() - target.get_y()).abs();
-
+  
     let away = (in_range_x * in_range_x + in_range_y * in_range_y).sqrt();
-
+    if *been_away>=10.0{
+        let random_float = rand::gen_range(0.0, 1.0);
+        if random_float == 1.0{
+            still_image.set_x(target.get_x()-200.0);
+        still_image.set_y(target.get_y()-200.0);
+        } else {
+            still_image.set_x(target.get_x()+200.0);
+        still_image.set_y(target.get_y()+200.0);
+        }
+      
+        *been_away=0.0;
+    }
     if away <= 500.0 {
-        // First frame he sees you: trigger the 3-second speed burst
+     
+
+       
+let dt = get_frame_time();
+
+// Calculate direction towards player
+let direction_x = (target.get_x() - old_x) / away;
+let direction_y = (target.get_y() - old_y) / away;
+
+// Calculate desired velocity
+let desired_x = direction_x * *speed;
+let desired_y = direction_y * *speed;
+
+// How quickly Mogger can change direction
+let turn_speed = 50.0;
+
+// Gradually adjust velocity instead of instantly turning
+*velocity_x += (desired_x - *velocity_x) * (turn_speed * dt).min(1.0);
+*velocity_y += (desired_y - *velocity_y) * (turn_speed * dt).min(1.0);
+
+// Apply movement
+still_image.set_x(old_x + *velocity_x * dt);
+still_image.set_y(old_y + *velocity_y * dt);
+
+
+        if *burst_timer > 0.0 {
+            *burst_timer -= get_frame_time();
+            *speed = 350.0; 
+        } else {
+            *speed = 250.0; 
+        }
+
+  *speed_up += get_frame_time();
+        if *speed_up >= 5.0 {
+            *speed = 380.0; 
+        } 
+        if *speed_up >= 8.0 {
+            *speed = 250.0; 
+            *speed_up=  0.0;
+        }
         if !*spotted {
             *spotted = true;
             *burst_timer = 3.0;
         }
-
-        if *burst_timer > 0.0 {
-            *burst_timer -= get_frame_time();
-            *speed = 350.0; // Fast speed for the first 3 seconds
-        } else {
-            *speed = 200.0; // Normal chase speed after 3 seconds
-        }
-
-        still_image.set_x(old_x + (target.get_x() - old_x).signum() * *speed * get_frame_time());
-        still_image.set_y(old_y + (target.get_y() - old_y).signum() * *speed * get_frame_time());
     } else {
-        // Reset when out of range so he bursts again next time he sees you
+         *been_away += get_frame_time();
         *spotted = false;
         *burst_timer = 0.0;
         *speed = 200.0;
@@ -53,8 +100,8 @@ fn chase(
 
 pub async  fn run() -> String {
 let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ");
-
-    
+     let mut speed_up = 0.0;
+    let mut been_away = 0.0;
      let tm = TextureManager::new();
       tm.preload_with_loading_screen(&["assets/chico.png","assets/mogger.png","assets/party_maze_full.png","assets/party_maze_walls_transparent.png",], None, None).await;
     
@@ -101,6 +148,8 @@ const MOVE_SPEED: f32 = 400.0;
 let mut burst_timer: f32 = 0.0;
 let mut mogger_speed: f32 = 200.0;
 let mut spotted: bool = false;
+let mut velocity_x: f32 = 0.0;
+let mut velocity_y: f32 = 0.0;
 loop {
     clear_background(WHITE);
   
@@ -111,6 +160,10 @@ chase(
     &mut mogger_speed,
     &mut burst_timer,
     &mut spotted,
+    &mut been_away,
+  &mut velocity_x,
+&mut velocity_y,
+&mut speed_up,
 );
 
     // Direction to move in
