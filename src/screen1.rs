@@ -3,11 +3,8 @@ By: <Your Name Here>
 Date: 2026-12-02
 Program Details: <Program Description Here>
 */
-use crate::ui::image_button::ImageButton;
-use crate::ui::label::Label;
 use crate::ui::messagebox::MessageBox;
-use crate::ui::still_image::{self, StillImage};
-use crate::ui::text_button::TextButton;
+use crate::ui::still_image::StillImage;
 use crate::utils::collision::check_collision;
 use crate::utils::preload_image::TextureManager;
 use macroquad::input::KeyCode;
@@ -101,7 +98,7 @@ fn chase(
     }
 }
 
-pub async fn run() -> String {
+pub async fn run(money: i32, shop_unlocked: bool) -> (String, i32, bool) {
     let mut info_box = MessageBox::info("You Got Mogged", "The mogger caught you. ");
     let mut speed_up = 0.0;
     let mut been_away = 0.0;
@@ -140,7 +137,13 @@ pub async fn run() -> String {
     let mut velocity_y: f32 = 0.0;
     let mut speed_boost_timer: f32 = 50.0;
 
+    // Golden box in the bottom right of the 4000 x 4000 maze.
+    let golden_box = Rect::new(3574.0, 3773.0, 128.0, 94.0);
+
     loop {
+        if is_key_pressed(KeyCode::Escape) {
+            return ("screen2".to_string(), money, shop_unlocked);
+        }
         clear_background(WHITE);
 
         chase(
@@ -174,6 +177,7 @@ pub async fn run() -> String {
             }
         }else {
             speed_boost_timer += 1.0;
+            MOVE_SPEED = 400.0;
             if speed_boost_timer >= 50.0 {
                 // Adjust the threshold as needed
                 speed_boost_timer = 50.0; // Cap the timer at 10 seconds
@@ -209,19 +213,25 @@ pub async fn run() -> String {
                 img_player.set_x(old_pos.x); // Undo if collision happens
             }
         }
-        if check_collision(&img_player, &img_mogger, 1) {
-            info_box.show();
-            img_mogger.set_x(600.0);
-            img_mogger.set_y(600.0);
-            img_player.set_x(300.0);
-            img_player.set_y(100.0);
-        }
         // Move Y next
         if movement.y != 0.0 {
             img_player.set_y(img_player.get_y() + movement.y);
             if check_collision(&img_player, &img_background_walls, 1) {
                 img_player.set_y(old_pos.y); // Undo if collision happens
             }
+        }
+
+        let player_box = Rect::new(img_player.get_x(), img_player.get_y(), 50.0, 50.0);
+        if player_box.overlaps(&golden_box) {
+            return ("shop".to_string(), money + 100, true);
+        }
+
+        if check_collision(&img_player, &img_mogger, 1) {
+            info_box.show();
+            img_mogger.set_x(600.0);
+            img_mogger.set_y(600.0);
+            img_player.set_x(300.0);
+            img_player.set_y(100.0);
         }
 
         // Center camera on player (using 50.0 since player width/height is 50.0)
