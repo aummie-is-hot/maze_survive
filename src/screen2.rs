@@ -9,10 +9,11 @@ fn centered_label(text: &str, y: f32, size: u16, color: Color) -> Label {
     label
 }
 
-pub async fn run(money: i32, shop_unlocked: bool) -> (String, i32, bool) {
+pub async fn run(money: i32, escapes: i32) -> String {
+    let shop_unlocked = escapes > 0;
     let x = screen_width() / 2.0 - 130.0;
     let title = centered_label("ESCAPE THE MOGGER", 150.0, 64, WHITE);
-    let balance = centered_label(&format!("Coins: {money}"), 205.0, 30, GOLD);
+    let balance = centered_label(&format!("Coins: {money}     Escapes: {escapes}"), 205.0, 30, GOLD);
     let controls = centered_label("WASD: Move     Shift: Sprint     Esc: Menu", 620.0, 25, WHITE);
     let hint = centered_label("Reach the golden box to unlock the shop.", 550.0, 24, GOLD);
 
@@ -31,10 +32,10 @@ pub async fn run(money: i32, shop_unlocked: bool) -> (String, i32, bool) {
         controls.draw();
 
         if btn_start.click() {
-            return ("screen1".to_string(), money, shop_unlocked);
+            return "screen1".to_string();
         }
         if btn_shop.click() {
-            return ("shop".to_string(), money, shop_unlocked);
+            return "shop".to_string();
         }
         if !shop_unlocked {
             // Small lock on the disabled shop button.
@@ -44,7 +45,7 @@ pub async fn run(money: i32, shop_unlocked: bool) -> (String, i32, bool) {
             hint.draw();
         }
         if btn_exit.click() {
-            return ("break".to_string(), money, shop_unlocked);
+            return "break".to_string();
         }
         next_frame().await;
     }

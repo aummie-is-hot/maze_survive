@@ -24,16 +24,24 @@ fn window_conf() -> Conf {
 async fn main() {
     let mut current_screen = "screen2".to_string();
     let mut money = 0;
-    let mut shop_unlocked = false;
-
-    // Item name, price, owned. Add more shop items here.
-    let mut items = [("Based Bodyworks Spray", 100, false), ("Hammer", 200, false), ("Peptides", 300, false)];
+    let mut escapes = 0;
+    let mut spray_bought = false;
+    let mut hammer_bought = false;
+    let mut surgery_bought = false;
+    let mut peptides_bought = false;
 
     loop {
-        (current_screen, money, shop_unlocked) = match current_screen.as_str() {
-            "screen1" => screen1::run(money, shop_unlocked).await,
-            "screen2" => screen2::run(money, shop_unlocked).await,
-            "shop" if shop_unlocked => shop::run(money, &mut items).await,
+        match current_screen.as_str() {
+            "screen1" => {
+                (current_screen, money, escapes) = screen1::run(money, escapes, spray_bought, hammer_bought, surgery_bought, peptides_bought).await;
+            }
+            "screen2" => {
+                current_screen = screen2::run(money, escapes).await;
+            }
+            "shop" if escapes > 0 => {
+                (current_screen, money, spray_bought, hammer_bought, surgery_bought, peptides_bought) =
+                    shop::run(money, escapes, spray_bought, hammer_bought, surgery_bought, peptides_bought).await;
+            }
             _ => break,
         };
         next_frame().await;
